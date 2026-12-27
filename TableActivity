@@ -1,0 +1,75 @@
+package com.abccollege.trackme;
+
+// Provides random read-write access to the result set returned by a database query
+import android.database.Cursor;
+
+// Used for passing data between Android activities and saving instance states
+import android.os.Bundle;
+
+// Represents a push-button widget in the UI
+import android.widget.Button;
+
+// Represents an editable text field for user input
+import android.widget.EditText;
+
+// Displays text to the user on the screen
+import android.widget.TextView;
+
+// Base class for activities that wish to use modern Android support library features
+import androidx.appcompat.app.AppCompatActivity;
+
+// ---------- THE QUERIES PAGE ----------
+public class TableActivity extends AppCompatActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_table);
+        // Query 1: Who had tablet01 on loan on 20 March
+        showResult(R.id.result1,
+                "SELECT Firstname FROM loans "
+                        + "WHERE equipment_id = 'tablet01' "
+                        + "AND date_borrowed <= '2026-03-20' "
+                        + "AND (date_returned IS NULL OR date_returned > '2026-03-20')");
+        // Query 2: What equipment is out on loan on 1 April
+        showResult(R.id.result2,
+                "SELECT DISTINCT equipment_id FROM loans "
+                        + "WHERE date_borrowed <= '2026-04-01' "
+                        + "AND (date_returned IS NULL OR date_returned > '2026-04-01')");
+        // Query 3: Equipment, users and dates due for return in May
+        showResult(R.id.result3,
+                "SELECT equipment_id, Firstname, due_date FROM loans "
+                        + "WHERE due_date LIKE '2026-05-%' "
+                        + "ORDER BY due_date");
+        // Query 4: Write a device name and press Enter to see its loans
+        EditText deviceBox = findViewById(R.id.deviceBox);
+        Button enterButton = findViewById(R.id.enterButton);
+        enterButton.setOnClickListener(v -> {
+            String device = deviceBox.getText().toString().trim();
+            showResult(R.id.result4,
+                    "SELECT Firstname, date_borrowed, status FROM loans "
+                            + "WHERE equipment_id LIKE ?", device);
+        });
+    }
+    // Run one query and write its result on the page
+    // Each ? in the query is replaced by one of the values
+    private void showResult(int textId, String sql, String... values) {
+        DeviceDatabase database = new DeviceDatabase(this);
+        Cursor cursor = database.getReadableDatabase().rawQuery(sql, values);
+        String result = "";
+        while (cursor.moveToNext()) {
+            // One line for each row, like: tablet01, Noura, 2026-05-13
+            String line = cursor.getString(0);
+            for (int i = 1; i < cursor.getColumnCount(); i++) {
+                line += ", " + cursor.getString(i);
+            }
+            result += line + "\n";
+        }
+        if (result.isEmpty()) {
+            result = "No results";
+        }
+        TextView resultText = findViewById(textId);
+        resultText.setText(result.trim());
+        cursor.close();
+        database.close();
+    }
+}
