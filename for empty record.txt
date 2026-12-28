@@ -1,0 +1,60 @@
+for empty record
+
+DELETE FROM userlist
+
+WHERE user_id IS NULL OR TRIM(user_id) = '';
+
+
+Who had tablet01 on Loan on 20 March?
+
+SELECT
+    user_id,
+    Firstname,
+    Surname,
+    equipment_id,
+    date_borrowed,
+    date_returned
+FROM userlist
+WHERE equipment_id = 'tablet01'
+AND date_borrowed <= '2026-03-20'
+AND (
+    date_returned IS NULL
+    OR date_returned > '2026-03-20'
+);
+
+
+What equipment is out on loan on 1 April?
+
+SELECT
+    user_id,
+    Firstname,
+    Surname,
+    equipment_id,
+    date_borrowed,
+    date_returned
+FROM userlist
+WHERE date_borrowed <= '2026-04-01'
+AND (
+    date_returned IS NULL
+    OR date_returned > '2026-04-01'
+);
+
+A List of equipment users and dates due for return in May.
+
+SELECT
+    user_id,
+    Firstname,
+    Surname,
+    equipment_id,
+    due_date
+FROM userlist
+WHERE due_date BETWEEN '2026-05-01' AND '2026-05-31'
+ORDER BY due_date;
+
+Due date calculates:
+
+
+UPDATE userlist
+SET
+    length_of_loan_in_months = 2,
+    due_date = DATE_ADD(date_borrowed, INTERVAL 2 MONTH);
